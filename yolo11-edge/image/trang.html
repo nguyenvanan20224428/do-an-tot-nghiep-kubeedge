@@ -1,0 +1,40 @@
+<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>YOLO11 trên edge</title><style>
+:root{--bg:#f5f6f4;--card:#fff;--ink:#1d2421;--mute:#5f6b66;--line:#d9dedb;--acc:#0b6b50;--bad:#a8321f}
+@media(prefers-color-scheme:dark){:root{--bg:#141816;--card:#1d2320;--ink:#e6ebe8;--mute:#9aa6a0;--line:#343c38;--acc:#5fc7a3;--bad:#f0917f}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,"Segoe UI",sans-serif}
+main{max-width:1100px;margin:0 auto;padding:28px 20px 60px}h1{font-size:26px;margin:0 0 4px}h2{font-size:18px;margin:32px 0 8px}p{margin:0}a{color:var(--acc)}
+.mute{color:var(--mute);font-size:14px}.bad{color:var(--bad)}.box{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:16px;margin-bottom:14px}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}table{border-collapse:collapse;width:100%;font-size:14px}
+form{display:flex;flex-wrap:wrap;gap:14px;align-items:end;margin-top:18px}form.over{border-color:var(--acc)}label{display:grid;gap:4px;font-size:14px;color:var(--mute)}
+input,select,button{font:inherit;color:inherit}select,input{padding:8px;border:1px solid var(--line);border-radius:6px;background:var(--bg);max-width:100%}
+button{background:var(--acc);color:var(--bg);border:0;border-radius:6px;padding:10px 18px;font-weight:600;cursor:pointer}button:disabled{opacity:.5}#msg{flex-basis:100%}
+.top{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}.top b{overflow-wrap:anywhere}progress{width:100%;height:8px;accent-color:var(--acc);margin-top:10px}
+video{width:100%;max-height:560px;background:#000;border-radius:6px;margin:12px 0}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:6px 28px;margin-top:6px}
+.grid table{align-self:start}caption{text-align:left;font-weight:600;padding:8px 0 4px}td{border-top:1px solid var(--line);padding:5px 0}td:last-child{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+</style></head><body><main><h1>YOLO11 trên <span id="node">edge</span></h1><p class="mute" id="tt">Đang tải…</p>
+<form id="f" class="box"><label>Video bất kỳ<input type="file" id="file" accept="video/*" required></label>
+<label>Mô hình<select id="size"><option value="640">YOLO11n-640, chính xác hơn</option><option value="320">YOLO11n-320, nhanh hơn</option></select></label>
+<button id="go">Nhận diện</button><p class="mute" id="msg">Chọn hoặc kéo thả video vào đây. Video chỉ nằm trên edge, không gửi lên cloud.</p></form>
+<h2>Kết quả</h2><div id="list"></div></main><script>
+const $=i=>document.getElementById(i),E=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const N=(v,u="",d=1)=>v==null?"—":Number(v).toLocaleString("vi-VN",{maximumFractionDigits:d})+(u?" "+u:"");
+const T=(c,r)=>`<table><caption>${c}</caption>${r.map(r=>`<tr><td>${E(r[0])}</td><td>${E(r[1])}</td></tr>`).join("")}</table>`;
+function xong(j){const r=j.ket_qua,o=Object.entries(r.doi_tuong);return `<video controls preload="metadata" src="/ket-qua/${j.id}.mp4"></video><p><a href="/ket-qua/${j.id}.mp4?tai">Tải video kết quả</a></p><div class="grid">`+
+T("Nhận diện",[["Tốc độ xử lý",N(r.fps,"khung/s")],["So với thời gian thực",N(r.thoi_gian_thuc,"lần",2)],["Suy luận trung bình / p95",N(r.suy_luan_ms.tb)+" / "+N(r.suy_luan_ms.p95,"ms")],["Thời gian xử lý / độ dài video",N(r.xu_ly_giay)+" / "+N(r.video_giay,"s")]])+
+T("Tài nguyên",[["CPU container (100% = 1 nhân)",N(r.cpu_container.tb,"%",0)],["RAM container cao nhất",N(r.ram_container.max,"MB",0)],["CPU cả nút",N(r.cpu_nut.tb,"%",0)],["RAM cả nút cao nhất",N(r.ram_nut.max,"MB",0)]])+
+T("Phản hồi lên cloud",[["RTT trung bình / p95",N(r.rtt_ms.tb)+" / "+N(r.rtt_ms.p95,"ms")],["Gói đã gửi / lần lỗi",N(r.so_goi)+" / "+N(r.lan_loi)],["Gửi lên cloud",N(r.byte_len_cloud/1e3,"KB")],["Video gốc",N(r.byte_video/1e6,"MB")]])+
+T("Đối tượng (nhiều nhất trong 1 khung)",o.length?o.map(([k,v])=>[k,v.nhieu_nhat_1_khung]):[["Không thấy đối tượng nào",""]])+"</div>"}
+function the(j){let s={cho:"Đang chờ",dang_chay:"Đang nhận diện",xong:"Xong",loi:"Lỗi"}[j.trang_thai],b="";
+if(j.trang_thai=="dang_chay")b=`<progress ${j.tong_khung?`max="${j.tong_khung}" value="${j.xong_khung||0}"`:""}></progress><p class="mute">${j.xong_khung||0}${j.tong_khung?"/"+j.tong_khung:""} khung</p>`;
+if(j.trang_thai=="loi")b=`<p class="bad">${E(j.loi)}</p>`;if(j.trang_thai=="xong")b=xong(j);
+return `<div class="top"><b>${E(j.ten)}</b><span class="${j.trang_thai=="loi"?"bad":"mute"}">${s}</span></div><p class="mute">YOLO11n-${j.size} · ${N(j.byte/1e6,"MB")}</p>${b}`}
+const da={};async function tick(){try{const d=await(await fetch("/api/video")).json(),t=d.tai_nguyen,l=$("list");$("node").textContent=d.node;
+$("tt").textContent=(d.san_sang?"Sẵn sàng":"Đang nạp mô hình")+` · phiên bản ${d.phien_ban} · CPU nút ${N(t.cpu_nut,"%",0)}, RAM nút ${N(t.ram_nut,"MB",0)} · `+(d.cloud===false?`mất kết nối cloud, đang giữ ${d.cho_gui} gói để gửi bù`:d.cloud?"đang gửi số liệu lên cloud":"chưa kết nối cloud");
+if(!d.video.length)l.innerHTML='<p class="mute">Chưa có video nào.</p>';else{if(!l.querySelector(".box"))l.innerHTML="";
+for(const j of d.video){let e=$("j"+j.id);if(!e){e=document.createElement("div");e.className="box";e.id="j"+j.id;l.prepend(e)}const k=JSON.stringify(j);if(da[j.id]!=k){da[j.id]=k;e.innerHTML=the(j)}}}}
+catch(e){$("tt").textContent="Không gọi được edge, đang thử lại…"}setTimeout(tick,1000)}tick();
+const f=$("f");f.ondragover=e=>{e.preventDefault();f.classList.add("over")};f.ondragleave=()=>f.classList.remove("over");f.ondrop=e=>{e.preventDefault();f.classList.remove("over");if(e.dataTransfer.files.length)$("file").files=e.dataTransfer.files};
+f.onsubmit=e=>{e.preventDefault();const v=$("file").files[0];if(!v)return;const x=new XMLHttpRequest;$("go").disabled=true;x.upload.onprogress=e=>$("msg").textContent=`Đang đưa video vào edge: ${Math.round(e.loaded/e.total*100)}%`;
+x.onloadend=()=>{$("go").disabled=false;let r={};try{r=JSON.parse(x.responseText)}catch{}if(x.status==201){$("msg").textContent="Edge đã nhận video.";f.reset()}else $("msg").textContent="Không gửi được: "+(r.loi||"mất kết nối với edge")};
+x.open("POST",`/api/video?ten=${encodeURIComponent(v.name)}&size=${$("size").value}`);x.send(v)};
+</script></body></html>
