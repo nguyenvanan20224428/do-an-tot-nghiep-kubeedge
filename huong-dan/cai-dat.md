@@ -1691,11 +1691,42 @@ Muốn xem CPU của từng máy trên cùng một biểu đồ, tính bằng ph
 
 > Các bảng có sẵn tên Kubernetes / Compute Resources chỉ thấy pod trên cloud, không thấy pod trên nút biên, vì KubeEdge không cho Prometheus gọi thẳng xuống biên. Số pod và CPU của nút biên lấy bằng hai cách ở trên.
 
+#### 11.4. Nạp bảng theo dõi của đề tài
+
+Bảng này gom 10 ô vào một màn hình: máy nào đang Ready, có mấy pod php-apache, CPU mà HPA nhìn thấy so với mục tiêu 50%, pod nằm trên nút nào, CPU và RAM của từng máy. Khi chạy phần D, chỉ cần mở bảng này để theo dõi và chụp hình.
+
+Bảng nằm sẵn trong file [`k8s/kubeedge-dashboard.yaml`](../k8s/kubeedge-dashboard.yaml) của kho này. Kubernetes giữ bảng, Grafana tự tìm và nạp, nên khởi động lại máy thì bảng vẫn còn. Mở PowerShell ở thư mục kho đã tải về, chép file sang cloud:
+
+```powershell
+# Windows
+scp k8s/kubeedge-dashboard.yaml an@192.168.74.10:~/
+```
+
+Rồi đưa vào cụm:
+
+```bash
+# cloud
+kubectl apply -f ~/kubeedge-dashboard.yaml
+```
+
+**Cần thấy** dòng `configmap/kubeedge-dashboard created`. Chờ khoảng 1 phút, trong Grafana vào Dashboards, mở bảng **KubeEdge – Đồ án: cân bằng tải và co giãn**. Ô Trạng thái nút hiện cloud, edge1, edge2 đều Ready trên nền xanh; ô Pod php-apache sẵn sàng hiện số 1.
+
+| Muốn biết | Xem ô |
+| --- | --- |
+| Máy nào còn chạy, máy nào mất kết nối (KB4, KB6) | Trạng thái nút |
+| HPA thêm, bớt pod lúc nào (KB2, KB5) | Số pod theo thời gian |
+| Vì sao HPA thêm pod | CPU trung bình mà HPA thấy so với mục tiêu |
+| Pod đang nằm ở edge1 hay edge2 (KB5) | Pod php-apache đang chạy trên từng nút |
+| Máy nào đang quá tải | CPU từng nút (%) và RAM đã dùng từng nút |
+
+Khi không có HPA (KB1, KB3, KB4, KB6), các ô về HPA để trống. Như vậy là đúng.
+
 #### Kiểm tra trước khi sang bước 12
 
 - [ ] 8 pod trong namespace monitoring đều Running.
 - [ ] Vào được Grafana ở cổng 30300 và Prometheus ở `http://192.168.74.10:30090`.
 - [ ] Câu hỏi đầu tiên trong Explore ra một đường nằm ngang ở mức 1.
+- [ ] Bảng KubeEdge – Đồ án trong Grafana hiện cả ba máy Ready.
 
 **Nếu không giống:**
 
@@ -1704,6 +1735,7 @@ Muốn xem CPU của từng máy trên cùng một biểu đồ, tính bằng ph
 | Pod ở monitoring kẹt Pending hoặc bị tắt liên tục | Thiếu RAM. Tắt cloud, vào Settings kiểm tra Memory đã là 5120 MB chưa. |
 | `helm` báo timed out | Mạng chậm. Chạy lại đúng lệnh `helm upgrade --install …`, lệnh này chạy lại được nhiều lần. |
 | Không vào được trang Grafana | Gõ `kubectl get svc -n monitoring \| grep 30300`. Không ra dòng nào thì chạy lại mục 11.2. |
+| Trong Dashboards không có bảng KubeEdge – Đồ án | Chờ thêm 1 phút rồi tải lại trang. Vẫn không có thì chạy lại lệnh `kubectl apply` ở mục 11.4. |
 
 > Prometheus đang lưu số liệu trong bộ nhớ tạm của pod, nên khởi động lại cloud là mất hết. Đo xong phải chụp hình Grafana ngay.
 
@@ -1894,6 +1926,8 @@ chmod +x ~/ghi-tai.sh
 
 - Dòng `summary` cuối cùng trong PowerShell (cách đọc ở mục 10.4).
 - Báo cáo có biểu đồ: mở file `index.html` trong thư mục có đuôi `-baocao`. Bảng Statistics có cột Error %, Average, 95th pct và Transactions/s (chính là request/giây).
+
+Muốn xem trực tiếp số pod và CPU trong lúc đo, mở bảng KubeEdge – Đồ án trong Grafana (mục 11.4).
 
 > Mỗi lần đo phải dùng tên mới (lan1, lan2…). JMeter từ chối ghi báo cáo vào thư mục đã có file.
 
