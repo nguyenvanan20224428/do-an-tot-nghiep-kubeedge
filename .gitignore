@@ -1,0 +1,13 @@
+# Khóa, token, mật khẩu: không đưa lên
+edgemesh-psk.txt
+*token*.txt
+*.pem
+*.key
+.kube/
+kubeconfig*
+
+# Tải về hoặc sinh ra khi chạy
+*.onnx
+*.pt
+*.mp4
+__pycache__/
