@@ -1,0 +1,25 @@
+<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Số đo YOLO11</title><style>
+:root{--bg:#f5f6f4;--card:#fff;--ink:#1d2421;--mute:#5f6b66;--line:#d9dedb;--acc:#0b6b50;--bad:#a8321f}
+@media(prefers-color-scheme:dark){:root{--bg:#141816;--card:#1d2320;--ink:#e6ebe8;--mute:#9aa6a0;--line:#343c38;--acc:#5fc7a3;--bad:#f0917f}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,"Segoe UI",sans-serif}
+main{max-width:1100px;margin:0 auto;padding:28px 20px 60px}h1{font-size:26px;margin:0 0 4px}h2{font-size:18px;margin:32px 0 8px}p{margin:0}a{color:var(--acc)}
+.mute{color:var(--mute);font-size:14px}.bad{color:var(--bad)}.box{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:16px;margin-bottom:14px}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}table{border-collapse:collapse;width:100%;font-size:14px}
+.box{overflow-x:auto;padding:4px 16px}th{text-align:right;font-weight:600;padding:10px 0 6px 16px;vertical-align:bottom}td{border-top:1px solid var(--line);padding:7px 0 7px 16px;text-align:right;font-variant-numeric:tabular-nums}
+th:first-child,td:first-child{text-align:left;padding-left:0}td small{color:var(--mute);display:block}
+</style></head><body><main><h1>Số đo YOLO11 trên nút biên</h1><p class="mute" id="tt">Đang tải…</p>
+<h2>Độ trễ triển khai (giây)</h2><div class="box" id="a"></div><p class="mute">Tổng tính từ giờ hẹn đến lúc YOLO sẵn sàng nhận video. <a href="/trien-khai.csv">Tải CSV</a></p>
+<h2>Tài nguyên edge theo trạng thái</h2><div class="box" id="b"></div><p class="mute">CPU là trung bình, RAM là mức cao nhất; hai dòng sau tính cho pod gần nhất. <a href="/tai-nguyen.csv">Tải CSV</a></p>
+<h2>Nhận diện từng video</h2><div class="box" id="c"></div><p class="mute"><a href="/nhan-dien.csv">Tải CSV</a></p></main><script>
+const $=i=>document.getElementById(i),E=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const N=(v,d=1)=>v==null?"—":Number(v).toLocaleString("vi-VN",{maximumFractionDigits:d}),G=t=>t?new Date(t*1000).toLocaleString("vi-VN",{timeZone:"Asia/Ho_Chi_Minh"}):"—";
+const B=(h,r,k)=>r.length?`<table><tr>${h.map(x=>`<th>${x}</th>`).join("")}</tr>${r.map(x=>`<tr>${x.map(y=>`<td>${y}</td>`).join("")}</tr>`).join("")}</table>`:`<p class="mute" style="padding:12px 0">${k}</p>`;
+const V={trien_khai_moi:"triển khai mới",cap_nhat:"cập nhật",khong_doi:"không đổi"};
+async function tick(){try{const d=await(await fetch("/api/tong-hop")).json(),s=d.song,l=d.lich.at(-1);
+$("tt").textContent=(s.luc?`${s.node} (${s.phien_ban}) báo về ${Math.round(d.gio-s.luc)} giây trước`+(s.ket_qua?`, đang nhận diện: ${Object.entries(s.ket_qua.doi_tuong).map(([k,v])=>k+" "+v).join(", ")||"chưa thấy đối tượng"}`:""):"YOLO trên edge chưa báo về")+(l?` · lịch chạy lần cuối ${G(l.luc_ra_lenh)}: ${V[l.hanh_dong]}`:" · lịch chưa chạy lần nào");
+$("a").innerHTML=B(["Lần","Lịch → ra lệnh","Tạo pod","Tải image, tạo container","Trong đó tải image","Nạp thư viện","Nạp mô hình","Chạy thử","Tổng"],d.trien_khai.map(r=>[`${E(r.phien_ban)}, ${r.theo_lich?V[r.hanh_dong]:"không theo lịch"}<small>${G(r.luc_san_sang)}</small>`,N(r.lich_den_ra_lenh),N(r.ra_lenh_den_tao_pod),N(r.tai_image_va_tao_container),N(r.rieng_tai_image),N(r.nap_thu_vien),N(r.nap_mo_hinh),N(r.chay_thu),`<b>${N(r.tong)}</b>`]).reverse(),"Chưa có lần triển khai nào.");
+const K={truoc_trien_khai:"Trước khi triển khai",cho_video:"Đã triển khai, chờ video",nhan_dien:"Đang nhận diện"};
+$("b").innerHTML=B(["Trạng thái","CPU container (%)","RAM container (MB)","CPU nút (%)","RAM nút (MB)"],d.tai_nguyen.map(r=>[K[r.trang_thai],N(r.tb?.cpu_container),N(r.max?.ram_container,0),N(r.tb?.cpu_nut),N(r.max?.ram_nut,0)]),"");
+$("c").innerHTML=B(["Video","Khung/s","So với thời gian thực","Suy luận tb / p95 (ms)","CPU container (%)","RAM container (MB)","RTT tb / p95 (ms)","Lần lỗi","Lên cloud (KB)","Video gốc (MB)"],d.video.map(r=>[`${E(r.ten)}<small>${E(r.mo_hinh)}, ${N(r.video_giay,0)} s, ${r.rong}×${r.cao}</small>`,N(r.fps),N(r.thoi_gian_thuc,2),N(r.suy_luan_ms.tb)+" / "+N(r.suy_luan_ms.p95),N(r.cpu_container.tb,0),N(r.ram_container.max,0),N(r.rtt_ms.tb)+" / "+N(r.rtt_ms.p95),N(r.lan_loi),N(r.byte_len_cloud/1e3),N(r.byte_video/1e6)]).reverse(),"Chưa có video nào.")}
+catch(e){$("tt").textContent="Không gọi được máy chủ, đang thử lại…"}setTimeout(tick,2000)}tick();
+</script></body></html>
