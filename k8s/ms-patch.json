@@ -1,0 +1,10 @@
+[
+ {"op":"add","path":"/spec/template/spec/hostNetwork","value":true},
+ {"op":"add","path":"/spec/template/spec/nodeSelector","value":{"kubernetes.io/hostname":"cloud"}},
+ {"op":"add","path":"/spec/template/spec/containers/0/ports/0/containerPort","value":4443},
+ {"op":"add","path":"/spec/template/spec/containers/0/args","value":[
+   "--cert-dir=/tmp","--secure-port=4443",
+   "--kubelet-preferred-address-types=InternalIP,ExternalIP,Hostname",
+   "--kubelet-use-node-status-port","--metric-resolution=15s",
+   "--kubelet-insecure-tls"]}
+]

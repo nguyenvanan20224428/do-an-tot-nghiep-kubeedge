@@ -1,0 +1,10 @@
+apiVersion: networking.istio.io/v1alpha3
+kind: DestinationRule
+metadata:
+  name: php-apache
+  namespace: default
+spec:
+  host: php-apache
+  trafficPolicy:
+    loadBalancer:
+      simple: ROUND_ROBIN

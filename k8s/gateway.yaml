@@ -1,0 +1,33 @@
+apiVersion: networking.istio.io/v1alpha3
+kind: Gateway
+metadata:
+  name: edgemesh-gateway
+spec:
+  selector:
+    kubeedge: edgemesh-gateway
+  servers:
+  - hosts:
+    - '*'
+    port:
+      name: http-0
+      number: 23333
+      protocol: HTTP
+---
+apiVersion: networking.istio.io/v1alpha3
+kind: VirtualService
+metadata:
+  name: php-apache-vs
+spec:
+  gateways:
+  - edgemesh-gateway
+  hosts:
+  - '*'
+  http:
+  - match:
+    - uri:
+        prefix: /
+    route:
+    - destination:
+        host: php-apache
+        port:
+          number: 80

@@ -1,0 +1,37 @@
+alertmanager:
+  service:
+    type: NodePort
+    nodePort: 30903
+  alertmanagerSpec:
+    nodeSelector: {kubernetes.io/hostname: cloud}
+prometheusOperator:
+  nodeSelector: {kubernetes.io/hostname: cloud}
+  admissionWebhooks:
+    patch:
+      nodeSelector: {kubernetes.io/hostname: cloud}
+kube-state-metrics:
+  nodeSelector: {kubernetes.io/hostname: cloud}
+kubeControllerManager:
+  serviceMonitor:
+    insecureSkipVerify: true
+kubeScheduler:
+  serviceMonitor:
+    insecureSkipVerify: true
+prometheus:
+  service:
+    type: NodePort
+    nodePort: 30090
+  prometheusSpec:
+    nodeSelector: {kubernetes.io/hostname: cloud}
+    retention: 7d
+    scrapeInterval: 15s
+    resources:
+      requests: {memory: 512Mi}
+      limits: {memory: 1536Mi}
+    serviceMonitorSelectorNilUsesHelmValues: false
+    podMonitorSelectorNilUsesHelmValues: false
+grafana:
+  nodeSelector: {kubernetes.io/hostname: cloud}
+  service:
+    type: NodePort
+    nodePort: 30300
