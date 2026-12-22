@@ -16,7 +16,7 @@ Hệ thống gồm một máy cloud điều khiển hai nút biên, chạy bằn
 | Thư mục | Nội dung |
 | --- | --- |
 | [huong-dan](huong-dan/cai-dat.md) | Hướng dẫn dựng hệ thống từ đầu: chuẩn bị máy, 12 bước cài, cách chạy 7 kịch bản đo, cách sửa lỗi |
-| [k8s](k8s) | File cấu hình đưa cho Kubernetes |
+| [k8s](k8s) | File cấu hình đưa cho Kubernetes, bảng theo dõi Grafana và script cài giám sát |
 | [kich-ban](kich-ban) | Script ghi số liệu và điều khiển của kịch bản KB1 đến KB6 |
 | [jmeter](jmeter) | Kịch bản tạo tải và script tính kết quả |
 | [yolo11-edge](yolo11-edge) | Bộ cài của KB7: đóng gói YOLO11, kho image, lịch triển khai, trang đưa video, trang số đo |
@@ -31,6 +31,8 @@ Hệ thống gồm một máy cloud điều khiển hai nút biên, chạy bằn
 | `lb-php.yaml` | Cách chia tải: lần lượt (`ROUND_ROBIN`) hoặc ngẫu nhiên (`RANDOM`) |
 | `ms-patch.json` | Bản vá để metrics-server đọc được số liệu từ nút biên |
 | `monitoring-values.yaml` | Cấu hình Prometheus và Grafana, mọi thành phần chính chạy trên cloud |
+| `cai-monitoring.sh` | Cài Prometheus và Grafana bằng một lệnh trên cloud, cùng việc với mục 11.1 và 11.2 của hướng dẫn |
+| `kubeedge-dashboard.yaml` | Bảng theo dõi 10 ô trong Grafana: trạng thái nút, số pod, CPU mà HPA thấy, CPU và RAM từng máy |
 
 ### kich-ban
 
@@ -58,7 +60,7 @@ Trừ `dem-request.sh` và `kb6-tu-dong.sh`, các script đều cần tên file 
 1. Dựng ba máy ảo và cài hệ thống theo [hướng dẫn](huong-dan/cai-dat.md), từ phần B đến hết phần C.
 2. Chạy từng kịch bản theo phần D của hướng dẫn đó.
 
-Hướng dẫn có sẵn khối lệnh tạo từng file, nên làm theo nó thì chỉ cần chép thư mục `yolo11-edge`. Nếu muốn dùng thẳng các file trong kho, mở PowerShell ở thư mục kho và chép sang ba máy:
+Hướng dẫn có sẵn khối lệnh tạo từng file, nên làm theo nó thì chỉ cần chép thư mục `yolo11-edge` và file `k8s/kubeedge-dashboard.yaml`. Nếu muốn dùng thẳng các file trong kho, mở PowerShell ở thư mục kho và chép sang ba máy:
 
 ```powershell
 # Windows
