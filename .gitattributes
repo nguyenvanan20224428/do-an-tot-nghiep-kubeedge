@@ -1,0 +1,3 @@
+# Script chạy trên Ubuntu phải giữ kiểu xuống dòng LF, kể cả khi clone trên Windows
+* text=auto eol=lf
+*.png binary
