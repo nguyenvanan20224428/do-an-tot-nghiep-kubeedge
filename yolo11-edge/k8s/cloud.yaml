@@ -1,0 +1,98 @@
+# Tren cloud: may chu so do (cong 30800), quyen han, va lich trien khai
+apiVersion: v1
+kind: ServiceAccount
+metadata: {name: yolo-cloud, namespace: default}
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata: {name: yolo-lich, namespace: default}
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata: {name: yolo-cloud, namespace: default}
+rules:
+- {apiGroups: [""], resources: [pods], verbs: [get]}
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata: {name: yolo-lich, namespace: default}
+rules:                                # chi duoc dung vao Deployment yolo-edge
+- {apiGroups: [apps], resources: [deployments], resourceNames: [yolo-edge], verbs: [get, patch]}
+- {apiGroups: [apps], resources: [deployments], verbs: [create]}
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata: {name: yolo-cloud, namespace: default}
+subjects: [{kind: ServiceAccount, name: yolo-cloud, namespace: default}]
+roleRef: {kind: Role, name: yolo-cloud, apiGroup: rbac.authorization.k8s.io}
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata: {name: yolo-lich, namespace: default}
+subjects: [{kind: ServiceAccount, name: yolo-lich, namespace: default}]
+roleRef: {kind: Role, name: yolo-lich, apiGroup: rbac.authorization.k8s.io}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: yolo-cloud, namespace: default}
+spec:
+  replicas: 1
+  strategy: {type: Recreate}
+  selector: {matchLabels: {app: yolo-cloud}}
+  template:
+    metadata: {labels: {app: yolo-cloud}}
+    spec:
+      serviceAccountName: yolo-cloud
+      nodeSelector: {kubernetes.io/hostname: cloud}
+      terminationGracePeriodSeconds: 2
+      containers:
+      - name: may-chu
+        image: python:3.13-slim
+        command: [python, -u, /app/may_chu.py]
+        ports: [{containerPort: 8080}]
+        readinessProbe: {httpGet: {path: /api/gio, port: 8080}, periodSeconds: 3}
+        volumeMounts:
+        - {name: code, mountPath: /app}
+        - {name: data, mountPath: /data}
+      volumes:
+      - {name: code, configMap: {name: yolo-cloud}}
+      - {name: data, hostPath: {path: /home/an/ket-qua/kb7, type: DirectoryOrCreate}}
+---
+apiVersion: v1
+kind: Service
+metadata: {name: yolo-cloud, namespace: default}
+spec:
+  type: NodePort
+  selector: {app: yolo-cloud}
+  ports: [{name: http-0, port: 8080, targetPort: 8080, nodePort: 30800}]
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata: {name: yolo-lich, namespace: default}
+spec:
+  schedule: "0 9 * * *"               # doi bang ./hen-gio.sh
+  timeZone: Asia/Ho_Chi_Minh
+  concurrencyPolicy: Forbid
+  startingDeadlineSeconds: 60
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 2
+      activeDeadlineSeconds: 180
+      template:
+        metadata: {labels: {app: yolo-lich}}
+        spec:
+          serviceAccountName: yolo-lich
+          restartPolicy: Never
+          nodeSelector: {kubernetes.io/hostname: cloud}
+          containers:
+          - name: trien-khai
+            image: python:3.13-slim
+            command: [python, -u, /app/trien_khai.py]
+            env:
+            - {name: MAY_CHU, value: "http://192.168.74.10:30800"}
+            - name: POD_NAME
+              valueFrom: {fieldRef: {fieldPath: metadata.name}}
+            volumeMounts: [{name: code, mountPath: /app}]
+          volumes: [{name: code, configMap: {name: yolo-lich}}]

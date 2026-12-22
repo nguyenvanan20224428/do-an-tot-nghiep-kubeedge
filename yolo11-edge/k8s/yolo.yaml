@@ -1,0 +1,48 @@
+# Mau Deployment YOLO. KHONG apply bang tay: lich (CronJob) thay {{IMAGE}} bang phien ban moi nhat roi ap len.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: yolo-edge
+  namespace: default
+  labels: {app: yolo-edge}
+spec:
+  replicas: 1
+  strategy: {type: Recreate}          # edge2 chi 2 GB RAM: tat ban cu truoc roi moi bat ban moi
+  selector:
+    matchLabels: {app: yolo-edge}
+  template:
+    metadata:
+      labels: {app: yolo-edge}
+    spec:
+      hostNetwork: true               # mo thang http://192.168.74.12:8090
+      nodeSelector: {kubernetes.io/hostname: edge2}
+      terminationGracePeriodSeconds: 5
+      tolerations:                    # KB6: mat ket noi cloud lau cung khong bi xoa pod
+      - {key: node.kubernetes.io/unreachable, operator: Exists, effect: NoExecute}
+      - {key: node.kubernetes.io/not-ready, operator: Exists, effect: NoExecute}
+      containers:
+      - name: yolo
+        image: "{{IMAGE}}"
+        imagePullPolicy: IfNotPresent
+        env:
+        - {name: CLOUD, value: "192.168.74.10:30800"}
+        - {name: THREADS, value: "2"}
+        - name: POD_NAME
+          valueFrom: {fieldRef: {fieldPath: metadata.name}}
+        - name: NODE_NAME
+          valueFrom: {fieldRef: {fieldPath: spec.nodeName}}
+        ports:
+        - {containerPort: 8090, hostPort: 8090}
+        readinessProbe:               # chi san sang khi mo hinh da nap va chay thu xong
+          httpGet: {path: /healthz, port: 8090}
+          periodSeconds: 2
+          timeoutSeconds: 5
+          failureThreshold: 6
+        resources:
+          requests: {cpu: 500m, memory: 400Mi}
+          limits: {cpu: 1500m, memory: 1Gi}
+        volumeMounts:
+        - {name: data, mountPath: /data}
+      volumes:
+      - name: data
+        hostPath: {path: /opt/yolo11, type: DirectoryOrCreate}
