@@ -1,0 +1,16 @@
+# Chi bat RTSP qua TCP, tat moi giao thuc khac cho nhe
+logLevel: warn
+rtsp: true
+rtspTransports: [tcp]
+rtspAddress: :8554
+rtmp: false
+hls: false
+webrtc: false
+srt: false
+moq: false
+pathDefaults:
+  # luong bat dau / ket thuc thi goi agent
+  runOnOnline: python3 /app/agent.py den
+  runOnOffline: python3 /app/agent.py het
+paths:
+  all_others:

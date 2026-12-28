@@ -1,0 +1,27 @@
+# Tren moi edge co nhan ai-edge=co: trang tai video (cong 8090), nhan luong camera (cong 8554), hoi cloud-control. 3-cai-edge.sh dien {{V}}
+# Video tai len nam ngay trong container (/video). Khong dung emptyDir: EdgeCore khoi dong lai co the don mat emptyDir trong khi agent van chay
+apiVersion: apps/v1
+kind: DaemonSet
+metadata: {name: agent-luong, namespace: ai-edge}
+spec:
+  selector: {matchLabels: {app: agent-luong}}
+  template:
+    metadata: {labels: {app: agent-luong}}
+    spec:
+      hostNetwork: true                # mo thang http://<IP edge>:8090 va rtsp://<IP edge>:8554
+      automountServiceAccountToken: false      # agent khong can goi Kubernetes
+      nodeSelector: {node-role.kubernetes.io/edge: "", ai-edge: "co"}
+      terminationGracePeriodSeconds: 3
+      containers:
+      - name: agent
+        image: 192.168.74.10:5000/agent-luong:{{V}}
+        imagePullPolicy: IfNotPresent
+        env:
+        - {name: CLOUD, value: "http://192.168.74.10:30810"}
+        - {name: GIU_MODEL, value: "600"}          # het video thi giu pod them 600 giay cho video sau
+        - name: EDGE
+          valueFrom: {fieldRef: {fieldPath: spec.nodeName}}
+        resources:
+          requests: {cpu: 50m, memory: 64Mi}
+          limits: {cpu: 1500m, memory: 768Mi}      # chi dung nhieu luc doi dang video, khi do chua co model nao chay
+        readinessProbe: {httpGet: {path: /healthz, port: 8090}, periodSeconds: 3}

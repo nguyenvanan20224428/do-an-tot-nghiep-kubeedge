@@ -1,0 +1,5 @@
+ARG KHO=192.168.74.10:5000
+FROM ${KHO}/nen:v1
+COPY mediamtx /app/mediamtx
+COPY agent.py don_image.py mediamtx.yml trang.html /app/
+ENTRYPOINT ["python", "/app/agent.py"]

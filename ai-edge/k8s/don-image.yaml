@@ -1,0 +1,26 @@
+# Viec ngan tren edge khi do do tre: xoa image cac model, hoac doc log tai image. 5-do-do-tre.py dien cac cho {{...}} va xoa Job nay ngay khi xong
+apiVersion: batch/v1
+kind: Job
+metadata: {name: don-image, namespace: ai-edge}
+spec:
+  backoffLimit: 0
+  activeDeadlineSeconds: 120
+  template:
+    metadata: {labels: {app: don-image}}
+    spec:
+      hostNetwork: true
+      automountServiceAccountToken: false
+      restartPolicy: Never
+      nodeSelector: {kubernetes.io/hostname: "{{EDGE}}"}
+      containers:
+      - name: don
+        image: 192.168.74.10:5000/agent-luong:{{V}}      # da co san tren edge vi agent dang chay
+        imagePullPolicy: IfNotPresent
+        command: [python, /app/don_image.py, "{{VIEC}}"]
+        env:
+        - {name: CLOUD, value: "http://192.168.74.10:30810"}
+        - {name: EDGE, value: "{{EDGE}}"}
+        volumeMounts:
+        - {name: may, mountPath: /host, readOnly: true}
+      volumes:
+      - {name: may, hostPath: {path: /}}      # goi ctr va journalctl cua chinh may edge

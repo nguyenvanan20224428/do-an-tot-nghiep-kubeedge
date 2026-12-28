@@ -2,12 +2,13 @@
 
 Code của đồ án tốt nghiệp *Xây dựng giải pháp cân bằng tải và tự động co giãn dịch vụ trên các nút biên trong mô hình cloud – edge sử dụng KubeEdge*.
 
-Hệ thống gồm một máy cloud điều khiển hai nút biên, chạy bằng ba máy ảo trên một laptop. Nó làm bốn việc:
+Hệ thống gồm một máy cloud điều khiển hai nút biên, chạy bằng ba máy ảo trên một laptop. Nó làm năm việc:
 
 - **Cân bằng tải:** EdgeMesh chia request cho các pod trên cả hai nút biên.
 - **Tự co giãn:** HPA thêm pod khi CPU tăng, bớt pod khi hết tải, từ 1 đến 4 pod.
 - **Tự chủ ở biên:** nút biên vẫn phục vụ khi mất kết nối với cloud.
 - **Triển khai theo lịch:** đến giờ hẹn, cloud tự đưa phiên bản mới nhất của mô hình YOLO11 xuống nút biên để nhận diện người và xe trong video.
+- **Triển khai theo yêu cầu:** khi nút biên nhận một video, cloud tự chọn mô hình chính xác nhất mà nút biên chạy kịp rồi đưa xuống.
 
 ![Sơ đồ khối của hệ thống: máy cloud, hai nút biên và máy thật chạy Windows](huong-dan/anh/so-do-khoi.png)
 
@@ -20,6 +21,7 @@ Hệ thống gồm một máy cloud điều khiển hai nút biên, chạy bằn
 | [kich-ban](kich-ban) | Script ghi số liệu và điều khiển của kịch bản KB1 đến KB6 |
 | [jmeter](jmeter) | Kịch bản tạo tải và script tính kết quả |
 | [yolo11-edge](yolo11-edge) | Bộ cài của KB7: đóng gói YOLO11, kho image, lịch triển khai, trang đưa video, trang số đo |
+| [ai-edge](ai-edge) | Bộ cài của KB8: danh mục mô hình, chương trình chọn mô hình trên cloud, agent và chương trình nhận diện trên nút biên |
 
 ### k8s
 
@@ -100,7 +102,7 @@ sudo ~/kich-ban/ghi-edge.sh ~/ket-qua/kb6-$(hostname).log
 
 ## Lưu ý
 
-- **Địa chỉ cố định.** Các file ghi sẵn địa chỉ 192.168.74.10 (cloud), .11 (edge1), .12 (edge2) và tài khoản `an`. Dùng địa chỉ khác thì phải sửa trong `kb6-tu-dong.sh`, `kb-test.jmx` và thư mục `yolo11-edge`.
+- **Địa chỉ cố định.** Các file ghi sẵn địa chỉ 192.168.74.10 (cloud), .11 (edge1), .12 (edge2) và tài khoản `an`. Dùng địa chỉ khác thì phải sửa trong `kb6-tu-dong.sh`, `kb-test.jmx` và hai thư mục `yolo11-edge`, `ai-edge`.
 - **Không có thông tin bí mật.** Token vào cụm, khóa PSK của EdgeMesh và mật khẩu Grafana được sinh ra lúc cài, không nằm trong kho này. Đừng đưa chúng lên.
-- **Mô hình YOLO11n không nằm trong kho.** Script `yolo11-edge/tai-mo-hinh.sh` tải nó từ trang của Ultralytics. Mô hình theo giấy phép AGPL-3.0.
+- **Mô hình YOLO11n không nằm trong kho.** Script `yolo11-edge/tai-mo-hinh.sh` tải nó từ trang của Ultralytics. Các mô hình của KB8 do `ai-edge/1-dong-goi.sh` tải về. Mô hình theo giấy phép AGPL-3.0.
 - **Phiên bản đã dùng:** Ubuntu Server 24.04.3, containerd 2.2.1, Kubernetes v1.32.13, KubeEdge v1.23.1, JMeter 5.6.3. Danh sách đầy đủ ở mục E5 của hướng dẫn.

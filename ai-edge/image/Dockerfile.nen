@@ -1,0 +1,5 @@
+# Lop nen dung chung cho moi model va cho agent: edge chi tai mot lan
+FROM python:3.13-slim
+RUN pip install --no-cache-dir onnxruntime==1.32.0 numpy==2.5.5 opencv-python-headless==5.1.0.95 imageio-ffmpeg==0.6.0
+WORKDIR /app
+ENV PYTHONUNBUFFERED=1

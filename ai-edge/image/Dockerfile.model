@@ -1,0 +1,7 @@
+# Mot image = lop nen + chuong trinh nhan dang + MOT file model
+ARG KHO=192.168.74.10:5000
+FROM ${KHO}/nen:v1
+COPY nhan_dang.py mau.mp4 /app/
+ARG FILE
+COPY models/${FILE}.onnx /app/model.onnx
+ENTRYPOINT ["python", "/app/nhan_dang.py"]

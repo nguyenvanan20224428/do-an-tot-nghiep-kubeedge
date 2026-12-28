@@ -1,0 +1,28 @@
+# Do mot model tren mot edge khoang 25 giay. 4-do-toc-do.sh dien cac cho {{...}}
+apiVersion: batch/v1
+kind: Job
+metadata: {name: "do-{{MODEL}}", namespace: ai-edge}
+spec:
+  backoffLimit: 0
+  activeDeadlineSeconds: 400
+  template:
+    metadata: {labels: {app: do-toc-do}}
+    spec:
+      hostNetwork: true
+      automountServiceAccountToken: false
+      restartPolicy: Never
+      nodeSelector: {kubernetes.io/hostname: "{{EDGE}}"}
+      containers:
+      - name: yolo
+        image: "{{IMAGE}}"
+        imagePullPolicy: IfNotPresent
+        env:
+        - {name: CHE_DO, value: do}
+        - {name: MODEL_ID, value: "{{MODEL}}"}
+        - {name: DAU_VAO, value: "{{DAU_VAO}}"}
+        - {name: EDGE, value: "{{EDGE}}"}
+        - {name: REGISTRY, value: "http://192.168.74.10:30820"}
+        - {name: CPU_CAP, value: "1.5"}
+        resources:                     # giong het luc chay that
+          requests: {cpu: 500m, memory: 300Mi}
+          limits: {cpu: 1500m, memory: 1Gi}

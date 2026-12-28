@@ -1,0 +1,42 @@
+# File cau hinh trien khai cua yolov8n-640. cloud-control dien cac cho {{...}} roi giao cho Kubernetes
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: nhan-dang-{{EDGE}}
+  namespace: ai-edge
+  labels: {app: nhan-dang, edge: "{{EDGE}}"}
+spec:
+  replicas: 1
+  strategy: {type: Recreate}           # edge chi 2 GB RAM: tat model cu truoc roi moi bat model moi
+  selector:
+    matchLabels: {app: nhan-dang, edge: "{{EDGE}}"}
+  template:
+    metadata:
+      labels: {app: nhan-dang, edge: "{{EDGE}}", model: yolov8n-640}
+    spec:
+      hostNetwork: true                # doc luong ngay tren edge; trang xem o cong 8091
+      automountServiceAccountToken: false      # pod khong can goi Kubernetes
+      nodeSelector: {kubernetes.io/hostname: "{{EDGE}}"}
+      terminationGracePeriodSeconds: 3
+      tolerations:                     # KB6: mat ket noi cloud lau cung khong bi xoa pod
+      - {key: node.kubernetes.io/unreachable, operator: Exists, effect: NoExecute}
+      - {key: node.kubernetes.io/not-ready, operator: Exists, effect: NoExecute}
+      containers:
+      - name: yolo
+        image: "{{IMAGE}}"
+        imagePullPolicy: IfNotPresent
+        env:
+        - {name: MODEL_ID, value: yolov8n-640}
+        - {name: DAU_VAO, value: "640"}
+        - {name: LUONG, value: "{{LUONG}}"}
+        - {name: EDGE, value: "{{EDGE}}"}
+        - {name: CLOUD, value: "http://192.168.74.10:30810"}
+        - {name: THREADS, value: "2"}
+        readinessProbe:
+          httpGet: {path: /healthz, port: 8091}
+          periodSeconds: 2
+          timeoutSeconds: 5
+          failureThreshold: 6
+        resources:
+          requests: {cpu: 500m, memory: 300Mi}
+          limits: {cpu: 1500m, memory: 1Gi}

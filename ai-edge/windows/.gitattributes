@@ -1,0 +1,2 @@
+# File .bat chạy trên Windows cần kiểu xuống dòng CRLF
+*.bat text eol=crlf
