@@ -1,6 +1,6 @@
-# Cân bằng tải và tự động co giãn dịch vụ trên nút biên với KubeEdge
+# Xây dựng và đánh giá hệ thống điều phối dịch vụ tại biên dựa trên KubeEdge
 
-Code của đồ án tốt nghiệp *Xây dựng giải pháp cân bằng tải và tự động co giãn dịch vụ trên các nút biên trong mô hình cloud – edge sử dụng KubeEdge*.
+Code và file cấu hình của đồ án tốt nghiệp cùng tên.
 
 Hệ thống gồm một máy cloud điều khiển hai nút biên, chạy bằng ba máy ảo trên một laptop. Nó làm năm việc:
 
